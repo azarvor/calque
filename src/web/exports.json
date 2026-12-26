@@ -1,0 +1,9 @@
+[
+  "_cq_priv_web_open", "_cq_priv_web_close", "_cq_priv_web_state", "_cq_priv_web_frame",
+  "_cq_priv_web_translate", "_cq_priv_web_revision", "_cq_priv_web_language",
+  "_cq_priv_studio_language", "_cq_priv_web_paper", "_cq_priv_web_export",
+  "_cq_priv_web_request", "_cq_priv_web_load", "_cq_priv_web_kept", "_cq_priv_web_text",
+  "_cq_priv_web_copy", "_cq_priv_resize", "_cq_priv_advance", "_cq_priv_alert",
+  "_cq_priv_press", "_cq_priv_move", "_cq_priv_release", "_cq_priv_scroll", "_cq_priv_key",
+  "_cq_priv_input"
+]

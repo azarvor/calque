@@ -1,0 +1,19 @@
+# Ghostscript tiger
+
+The Ghostscript authors created the tiger. This gray-background version
+comes from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ghostscript_tiger_(original_background).svg).
+Its file page identifies the license as [GNU AGPL version 3 or
+later](AGPL-3.0.txt). The license accompanies the image and its derivatives.
+
+- The [original SVG](original.svg) is unmodified.
+- The [1,920 × 1,984 PNG](../tiger-1920.png) is an unmodified download from
+  [Wikimedia](https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Ghostscript_tiger_%28original_background%29.svg/1920px-Ghostscript_tiger_%28original_background%29.svg.png).
+  Its SHA-256 digest is
+  `861d0d8e401d82015e55d9db7ac5ee126ea9e602a0e59f3e76052d1d5499eba7`.
+- The [480 × 496 working copy](../tiger.png) keeps the desktop and browser
+  demos quick. Calque reduced the PNG in 2026 by averaging pixels without
+  cropping.
+
+To reproduce the working copy, run
+`calque --source --size 480x0 src/examples/tiger-1920.png copy.png`
+from the project root. Compare the result with `src/examples/tiger.png`.

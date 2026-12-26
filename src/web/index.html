@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <title>Calque · Trace an image</title>
+  <link id="brand" rel="icon" href="calque.ico">
+  <style>
+    * { box-sizing: border-box }
+    html, body { height: 100%; margin: 0 }
+    body {
+      --accent: #e81123;
+      --accent-hover: #cd0f1f;
+      --accent-pressed: #b20d1b;
+      --link: #ff8a93;
+      --selected: #461f26;
+      --panel: #202225;
+      --line: #383b40;
+      --note: #b4b9bf;
+      color-scheme: dark;
+      accent-color: var(--accent);
+      background: #151619;
+      color: #f6f7f8;
+      font: 16px system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    body.light {
+      --link: #b2071a;
+      --selected: #ffe6e8;
+      --panel: #fff;
+      --line: #ccd1d6;
+      --note: #53606c;
+      color-scheme: light;
+      background: #e8ebee;
+      color: #1b2128;
+    }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 3px }
+    canvas { display: block; outline: 0; touch-action: none; user-select: none }
+    canvas[hidden] { display: none }
+    body.over::after {
+      content: attr(data-drop); position: fixed; inset: 12px;
+      display: grid; place-items: center; border: 2px dashed var(--accent);
+      color: white; font-weight: 600; background: #270f15f2;
+      pointer-events: none; border-radius: 12px;
+    }
+    #loading { margin: 1.5rem; max-width: 32rem; line-height: 1.65 }
+    #loading strong { font-size: 1.65rem; display: block; color: var(--accent) }
+    #entry, .quiet {
+      position: fixed; top: 0; left: 0; width: 1px; height: 1px;
+      opacity: 0; pointer-events: none; overflow: hidden; border: none;
+    }
+    #entry { font-size: 16px }
+    #about {
+      position: fixed; bottom: 5px; left: 10px; padding: 3px 7px;
+      color: var(--note); border: 0; background: transparent;
+      font: 12px system-ui, sans-serif; cursor: pointer;
+    }
+    #about:hover { text-decoration: underline }
+    #compact {
+      position: fixed; inset: 0 0 36px; overflow: auto;
+      background: inherit; color: inherit;
+    }
+    #compact:not([hidden]) { display: flex; flex-direction: column }
+    #compact header {
+      display: flex; align-items: center; gap: 10px; padding: 8px 18px;
+      background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    #compact header img { width: 30px; height: 30px }
+    #compact header strong { font-size: 20px; letter-spacing: -.5px }
+    #compact button {
+      font: inherit; font-weight: 600; cursor: pointer; color: inherit;
+      border: 1px solid var(--line); background: var(--panel); border-radius: 10px;
+      padding: 12px 14px; min-height: 46px; touch-action: manipulation;
+    }
+    #compact button:not(.primary):active { opacity: .8 }
+    #compact header button {
+      font-size: 14px; min-height: 42px; padding: 6px 10px;
+    }
+    #language {
+      margin-left: auto; width: 65px; min-height: 42px; padding: 6px;
+      color: inherit; background: var(--panel); font: inherit; font-size: 14px;
+      border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+    }
+    #language.regional { width: 93px }
+    @media (max-width: 364px) {
+      #compact header { padding-inline: 10px; gap: 7px }
+      #compact header strong { font-size: 17px }
+      #compact header button { font-size: 13px; padding-inline: 6px }
+      #compact header img { width: 24px; height: 24px }
+    }
+    #compact section {
+      width: min(100% - 40px, 390px); margin: auto;
+      padding: clamp(20px, 4vh, 40px) 0 12px; text-align: center;
+    }
+    #compact h1 { font-size: clamp(23px, 7vw, 29px); margin: 0 }
+    #compact p { font-size: 14px; color: var(--note); margin: 8px 0 24px }
+    #compact .primary { width: 100%; min-height: 52px }
+    #compact .primary, dialog button {
+      background: var(--accent); color: white; border: 0;
+    }
+    @media (hover: hover) {
+      #compact .primary:hover, dialog button:hover { background: var(--accent-hover) }
+      #compact #example:hover { border-color: var(--accent); background: var(--selected) }
+    }
+    #compact .primary:active, dialog button:active { background: var(--accent-pressed) }
+    #compact .pair { display: flex; gap: 10px; margin-top: 10px }
+    #compact .pair button { flex: 1; font-size: 14px; padding: 8px }
+    #compact #example {
+      padding: 0; overflow: hidden; width: 100%; margin-top: clamp(18px, 4vh, 36px);
+      border-radius: 14px; text-align: left;
+    }
+    #example img {
+      width: 100%; height: clamp(142px, 34vh, 330px); object-fit: contain;
+      background: #ccc; padding: 10px; display: block;
+    }
+    #example .caption { display: block; padding: 13px 15px 15px }
+    #example .arrow { color: var(--link); float: right; line-height: 40px; font-size: 24px }
+    #example small { display: block; font-size: 12px; font-weight: 400;
+      margin-top: 5px; color: var(--note) }
+    #compact.showing { bottom: 0 }
+    #result:not([hidden]) {
+      display: flex; flex-direction: column; flex: 1; min-height: 0;
+    }
+    #result .pair { flex-shrink: 0 }
+    #result #paper {
+      width: 100%; height: 0; min-height: 165px; flex: 1; object-fit: contain;
+      background: inherit; margin: 14px 0;
+    }
+    #result .pair:first-child { margin: 0 }
+    #result button[aria-pressed=true] {
+      border-color: var(--accent); color: var(--link); background: var(--selected);
+    }
+    #format {
+      color: inherit; background: var(--panel); font: inherit; font-weight: 600;
+      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line);
+    }
+    #compact:not([hidden]) ~ #about { left: 50%; transform: translateX(-50%) }
+    dialog {
+      border: 1px solid #44494d; border-radius: 12px; color: inherit;
+      width: min(460px, 94vw); background: var(--panel); padding: 24px;
+      line-height: 1.55; font-size: 15px;
+    }
+    .light dialog { border-color: #dcdfe3 }
+    dialog::backdrop { background: #06080c99 }
+    h1 { font-size: 20px; margin: 0 0 1em }
+    dialog a { color: var(--link) }
+    dialog button {
+      border-radius: 7px;
+      font: inherit; font-weight: 600; padding: 8px 24px; cursor: pointer;
+    }
+    dialog form { text-align: right }
+    dialog a[download] { display: inline-block }
+    @media (max-height: 650px) {
+      #compact section { padding-top: 12px }
+      #compact p { margin: 5px 0 15px }
+      #compact #example { margin-top: 14px }
+      #example img { height: clamp(110px, 100vh - 380px, 208px); padding: 6px }
+      #example .caption { padding: 8px 15px 9px }
+      dialog { padding: 18px; font-size: 14px; line-height: 1.4 }
+      dialog p { margin: 12px 0 }
+    }
+  </style>
+</head>
+<body data-drop="Drop your image here">
+  <section id="loading" role="status">
+    <strong>Calque</strong>
+    <div id="status">Loading the studio…</div>
+    <noscript>Enable JavaScript and WebAssembly to open Calque.</noscript>
+  </section>
+  <canvas id="studio" hidden tabindex="0" data-label="web.editor_label" aria-label="Calque tracing studio"
+          aria-describedby="keys" role="application"></canvas>
+  <p id="keys" class="quiet" data-i18n="web.shortcut_help">Enter opens an image.
+    Ctrl+D loads the tiger. Ctrl+T switches themes. Ctrl+E exports. F1 opens help.</p>
+  <input id="choose" type="file" hidden>
+  <input id="entry" type="text" autocomplete="off" spellcheck="false"
+         autocapitalize="off" data-label="web.entry" aria-label="Text input" tabindex="-1">
+  <a id="save" hidden></a>
+  <main id="compact" hidden>
+    <header>
+      <img id="icon" alt=""><strong>Calque</strong>
+      <select id="language" data-label="language.title" aria-label="Language">
+        <option value="en_US" lang="en-US">EN-US</option>
+        <option value="custom" hidden disabled>…</option>
+        <option value="load" data-i18n="web.load_label">Load file…</option>
+      </select>
+      <button id="theme" data-key="t">Light theme</button>
+    </header>
+    <section id="start">
+      <h1 data-i18n="home.title">Trace an image</h1>
+      <p data-i18n="web.privacy">Your image stays on this device.</p>
+      <button id="open" class="primary" data-key="o" data-i18n="file.open_image">Open an image</button>
+      <div class="pair">
+        <button data-key="v" data-i18n="file.paste">Paste an image</button>
+        <button data-key="b" data-i18n="batch.short">Batch</button>
+      </div>
+      <button id="example" data-key="d">
+        <img id="tiger" alt="">
+        <span class="caption"><span class="arrow" aria-hidden="true">→</span>
+          <span data-i18n="file.example">Load example</span>
+          <small data-i18n="home.example">Ghostscript tiger   ·   480 × 496 px</small>
+        </span>
+      </button>
+    </section>
+    <section id="result" hidden>
+      <div class="pair" role="group" data-label="web.preview" aria-label="Preview">
+        <button id="source" data-view="2" aria-controls="paper"
+                aria-pressed="false" data-i18n="view.original">Original</button>
+        <button id="vector" data-view="4" aria-controls="paper"
+                aria-pressed="true" data-i18n="view.vector">Vector</button>
+      </div>
+      <canvas id="paper" role="img" data-label="web.drawing" aria-label="Drawing"></canvas>
+      <div class="pair">
+        <select id="format" data-label="web.format" aria-label="File format">
+          <option>SVG</option><option>PDF</option><option>EPS</option>
+          <option>AI</option><option>EMF</option><option>DXF</option>
+          <option>PNG</option><option>JPEG</option><option>BMP</option>
+          <option>TIFF</option><option>PAM</option><option>TGA</option>
+          <option>PPM</option>
+        </select>
+        <button id="download" class="primary" data-i18n="web.download">Download</button>
+      </div>
+      <div class="pair">
+        <button data-key="o" data-i18n="file.open_image">Open an image</button>
+        <button id="full" data-i18n="web.full">Full studio</button>
+      </div>
+    </section>
+  </main>
+  <button id="about" hidden aria-controls="credits" aria-haspopup="dialog"
+          data-i18n="web.credits">Credits and licenses</button>
+  <dialog id="credits" aria-labelledby="heading">
+    <h1 id="heading" data-i18n="web.about">Calque for the web</h1>
+    <p data-i18n="web.storage">Images stay in this tab. Calque remembers your theme.</p>
+    <p data-i18n="web.engine">The C17 engine runs in WebAssembly. The studio uses Nuklear and the Lato typeface.</p>
+    <p><a href="https://commons.wikimedia.org/wiki/File:Ghostscript_tiger_(original_background).svg"
+      target="_blank" rel="noopener noreferrer" data-i18n="web.tiger">Ghostscript tiger on Wikimedia Commons</a>
+      <span data-i18n="web.license">GNU AGPL 3 or later. The example uses a smaller copy of the PNG.</span></p>
+    <p><a download="en_US.lang" href="languages/en_US.lang" data-i18n="web.template">Translation template (.lang)</a></p>
+    <p><a download="tiger-1920.png" href="tiger-1920.png" data-i18n="web.original_png">1,920 × 1,984 PNG</a>
+      · <a download="tiger-original.svg" href="tiger-original.svg" data-i18n="web.original_svg">Original SVG</a>
+    </p>
+    <p><a download="Licenses.txt" href="Licenses.txt" data-i18n="web.credits">Credits and licenses</a></p>
+    <form method="dialog"><button data-i18n="action.close">Close</button></form>
+  </dialog>
+  <script src="calque.js"></script>
+  <script src="downloads.js"></script>
+  <script src="studio.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+architecture/
+build/
+notes/
+tests/
+
+*.drawio
+*.o
+*.d
+*.a
+*.exe
